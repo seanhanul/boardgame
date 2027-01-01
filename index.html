@@ -794,6 +794,13 @@ body:not(.play){background:radial-gradient(ellipse at 25% 0,#223e37,transparent 
 .table .seat.hit:hover{background-color:#4c4129}
 @media(prefers-reduced-motion:reduce){.table :is(button,[role=button]):not(:disabled):active{scale:1}}
 .response-touch{border-radius:50%;background:#ffdfa636;border:2px solid #ffe7a9}
+.g-halli .pr .card.back{background:#19374a;border:3px solid #f0c977;box-shadow:0 2px #bfb59f,0 4px #625849,0 7px 5px #0007}
+.g-halli .pr .card.back .bk{inset:7%;display:grid;place-items:center;background:repeating-linear-gradient(45deg,#ffffff14 0 5px,#ffffff05 5px 10px),#19374a;border:1px solid #f0c977;border-radius:4px}
+.g-halli .pr .card.back .bk:after{content:'🔔';display:grid;place-items:center;width:60%;aspect-ratio:1;border:2px solid #f0c977;border-radius:50%;background:#eac66c;color:#19374a;font:bold calc(var(--w)*.38)/1 system-ui}
+.g-ciao .pk.en .home-pawns{position:absolute;inset:auto 2px 45px;display:flex;justify-content:center;flex-wrap:wrap;gap:2px;align-items:end}
+.g-ciao .home-pawn{width:17px;height:23px;margin:0 -2px;filter:drop-shadow(0 2px 2px #0008)}
+.g-ciao .pk.en{overflow:visible}
+.response-flight .nt{display:block;width:100%;height:100%;background-size:100% 100%;border-radius:3px;box-shadow:0 3px 8px #0008}
 .table .bar #motion[aria-pressed=true]{color:#ffdf99;border-color:#d6b06466}
 @media(max-width:600px){.table .bar{gap:4px;flex-wrap:wrap}.table .bar .b{font-size:12px;padding-inline:6px;min-height:36px}.table .bar>b{font-size:15px}.table .bar .cdb{font-size:11px;padding-inline:2px}}
 @media(max-width:365px){.table .bar .b{font-size:11px;padding-inline:4px}.table .bar .cdb:not(button){display:none}}
@@ -1081,9 +1088,9 @@ T.reg({
   tick(S) {
     if (S.pay < 6) {
       const c = S.cas[S.pay], u = {}; c.d.forEach(x => u[x] = (u[x] || 0) + 1);
-      const r = range(S.n + 1).filter(p => c.d[p] && u[c.d[p]] === 1).sort((a, b) => c.d[b] - c.d[a]); const got = [];
-      r.forEach((p, i) => { const m = c.m[i]; if (!m) return; m.to = p; if (p < S.n) { S.won[p] += m.v; S.cnt[p]++; got.push(`@${p} ${m.v}만`); } }); c.done = 1;
-      if (got.length) { log(S, `${CAS[S.pay]}: ${got.join(' / ')}`); ev(S, { m: got[0], fx: 'cash', a: r.find((p, i) => p < S.n && c.m[i]), z: 'c' + S.pay }); } else ev(S, { s: 'click' });
+      const r = range(S.n + 1).filter(p => c.d[p] && u[c.d[p]] === 1).sort((a, b) => c.d[b] - c.d[a]); const got = [], bills = [];
+      r.forEach((p, i) => { const m = c.m[i]; if (!m) return; m.to = p; if (p < S.n) { S.won[p] += m.v; S.cnt[p]++; got.push(`@${p} ${m.v}만`); bills.push({ p, i: m.i, v: m.v }); } }); c.done = 1;
+      if (got.length) { log(S, `${CAS[S.pay]}: ${got.join(' / ')}`); ev(S, { m: got.join(' / '), fx: 'cash', a: bills[0].p, bills, z: 'c' + S.pay }); } else ev(S, { s: 'click' });
       S.pay++; S.tick = 1900; return;
     }
     S.cas.forEach(c => c.m.forEach(m => { if (m.to == null || m.to === S.n) S.notes.unshift({ v: m.v, i: m.i }); }));
@@ -1099,7 +1106,7 @@ T.reg({
   render(V) {
     const m = my(V), ro = V.roll, all = ro ? [...ro.o, ...ro.w] : [];
     return seats(V, p => `<span class="cn"><b>${V.won[p]}만</b></span><span class="cn">주사위 ${V.own[p]}${V.neu[p] ? ' + 흰 ' + V.neu[p] : ''}</span>`)
-      + `<div class="cas">${V.cas.map((c, i) => { const h = m && V.ph === 'put' && all.includes(i + 1); return `<div class="ca casino${i+1} ${h ? 'hit' : ''} ${V.ph === 'pay' && V.pay === i ? 'now' : ''}" style="--c:${CC[i]};--cas:var(--cas${i})" data-z="c${i}" ${h ? `role="button" tabindex="0" ${A({ t: 'put', v: i + 1 })}` : ''}><span class="sr">${i+1}번 카지노</span><div class="nts">${c.m.map(x => `<span class="nt bill${x.v} ${x.to != null ? 'gone' : ''}" data-k="n${x.i}" style="--nc:${x.to != null && x.to < V.n ? `var(--p${x.to})` : '#8fae7e'}" title="$${x.v}0,000"><span class="sr">${x.v}만</span></span>`).join('')}</div><div class="cds">${c.d.map((x, p) => x ? `<span class="pd" style="--dc:${p < V.n ? `var(--p${p})` : '#f4efe4'}" data-k="v${i}-${p}" data-from="s${Math.min(p, V.n - 1)}">${`<i class="pface pip${p<V.n?p:5}-${i+1}"></i>`.repeat(Math.min(3,x))}<b>${x}</b></span>` : '').join('')}</div></div>`; }).join('')}</div>`
+      + `<div class="cas">${V.cas.map((c, i) => { const h = m && V.ph === 'put' && all.includes(i + 1); return `<div class="ca casino${i+1} ${h ? 'hit' : ''} ${V.ph === 'pay' && V.pay === i ? 'now' : ''}" style="--c:${CC[i]};--cas:var(--cas${i})" data-z="c${i}" ${h ? `role="button" tabindex="0" ${A({ t: 'put', v: i + 1 })}` : ''}><span class="sr">${i+1}번 카지노</span><div class="nts">${c.m.filter(x => x.to == null).map(x => `<span class="nt bill${x.v}" data-k="n${x.i}" title="$${x.v}0,000"><span class="sr">${x.v}만</span></span>`).join('')}</div><div class="cds">${c.d.map((x, p) => x ? `<span class="pd" style="--dc:${p < V.n ? `var(--p${p})` : '#f4efe4'}" data-k="v${i}-${p}" data-from="s${Math.min(p, V.n - 1)}">${`<i class="pface pip${p<V.n?p:5}-${i+1}"></i>`.repeat(Math.min(3,x))}<b>${x}</b></span>` : '').join('')}</div></div>`; }).join('')}</div>`
       + `<div class="tray">${ro ? ro.o.map((v, i) => T.cube(v, 'ro' + i, V.rn, { skin:V.turn, col: `var(--p${V.turn})` })).join('') + ro.w.map((v, i) => T.cube(v, 'rw' + i, V.rn, { skin:5, col: '#f4efe4' })).join('') : m ? btn('주사위 굴리기', A({ t: 'roll' }), 'good big') : `<p class="quiet">${V.round}라운드</p>`}</div>`;
   }
 });
@@ -1268,29 +1275,29 @@ T.reg({
   rules: [['목표', '말 3개를 먼저 다리 끝까지 보내면 이깁니다.'], ['주사위', '1, 2, 3, 4와 X 두 면이 있습니다. 굴린 사람만 결과를 봅니다.'], ['말하기', '1부터 4까지 중 하나를 말합니다. X가 나왔으면 반드시 거짓말을 해야 합니다.'], ['믿을까 말까', '왼쪽 사람부터 한 명씩 믿을지 의심할지 정합니다. 한 명이 의심하면 바로 확인합니다.'], ['모두 믿으면', '말한 숫자만큼 앞으로 갑니다. 다리는 출발 판자까지 9칸입니다.'], ['의심이 맞으면', '거짓말한 사람의 말이 떨어집니다. 의심한 사람은 그 숫자만큼 앞으로 갑니다.'], ['의심이 틀리면', '의심한 사람의 말이 떨어집니다. 주사위를 굴린 사람은 그대로 앞으로 갑니다.'], ['말이 없으면', '다리에 올릴 말이 없어도 도착한 말이 있으면 의심할 수 있습니다. 틀리면 도착한 말 하나를 잃습니다.'], ['게임 끝', '말은 각자 7개입니다. 3개를 보낸 사람 없이 모두의 말이 떨어지면 점수로 정합니다. 첫 번째로 도착한 말은 1점, 두 번째는 2점처럼 늦게 도착할수록 높습니다.']],
   setup(n) { const S = T.base(n); S.left = range(n).map(() => 6); S.pos = range(n).map(() => 0); S.home = range(n).map(() => 0); S.got = range(n).map(() => []); S.arr = 0; S.turn = R(n); S.ph = 'roll'; S.rn = 0; S.d = null; S.cl = 0; S.yes = []; return S; },
   live: (S, p) => S.pos[p] >= 0,
-  who(S) { return S.ph === 'doubt' ? range(S.n - 1).map(i => (S.turn + 1 + i) % S.n).filter(p => (this.live(S, p) || S.home[p] > 0) && !S.yes.includes(p)).slice(0, 1) : S.ph === 'show' ? [] : [S.turn]; },
+  who(S) { return S.ph === 'doubt' ? range(S.n - 1).map(i => (S.turn + 1 + i) % S.n).filter(p => (this.live(S, p) || S.home[p] > 0) && !S.yes.includes(p)).slice(0, 1) : ['show', 'arrive'].includes(S.ph) ? [] : [S.turn]; },
   act(S, p, a) {
     if (a.t === 'roll') { need(S.ph === 'roll' && p === S.turn); S.d = T.pick([1, 2, 3, 4, 0, 0]); S.rn++; S.ph = 'say'; ev(S, { s: 'dice' }); } else if (a.t === 'say') { need(S.ph === 'say' && p === S.turn && [1, 2, 3, 4].includes(a.v)); S.cl = a.v; S.yes = []; S.ph = 'doubt'; log(S, `@${p} 님: "${a.v} 나왔습니다"`); ev(S, { m: `"${a.v}"`, s: 'click', k: 'info' }); if (!this.who(S).length) { this.go(S, p, S.cl); this.nx(S); } } else if (a.t === 'ok') { need(this.who(S).includes(p) && S.ph === 'doubt'); S.yes.push(p); if (!this.who(S).length) { log(S, '아무도 의심하지 않았습니다'); this.go(S, S.turn, S.cl); this.nx(S); } } else if (a.t === 'no') {
       need(S.ph === 'doubt' && this.who(S).includes(p)); const lie = S.d !== S.cl; S.db = p; S.ph = 'show'; S.tick = 3600; log(S, `@${p} 님이 의심했습니다. 실제 눈은 ${S.d || 'X'}`); ev(S, { fx: 'judge', a: p, b: S.turn, lie: lie ? 1 : 0, d: 1 });
     } else need(0);
   },
-  go(S, p, k) { if (S.pos[p] < 0) return; S.pos[p] += k; ev(S, { s: 'step' }); if (S.pos[p] > BR) { S.home[p]++; S.got[p].push(++S.arr); log(S, `@${p} 님 말이 ${S.arr}번째로 도착했습니다 (${S.arr}점)`); ev(S, { m: `@${p} 도착!`, fx: 'summit', a: p }); this.fresh(S, p); } },
+  go(S, p, k) { if (S.pos[p] < 0) return; S.pos[p] = Math.min(BR + 1, S.pos[p] + k); ev(S, { s: 'step' }); if (S.pos[p] > BR) { S.home[p]++; S.got[p].push(++S.arr); S.arriving = p; log(S, `@${p} 님 말이 ${S.arr}번째로 도착했습니다 (${S.arr}점)`); ev(S, { m: `@${p} 말 도착 · ${S.arr}점`, fx: 'summit', a: p }); } },
   fresh(S, p) { if (S.left[p] > 0) { S.left[p]--; S.pos[p] = 0; S.pid = S.pid || {}; S.pid[p] = (S.pid[p] || 0) + 1; } else S.pos[p] = -1; },
   drop(S, p) { if (S.pos[p] < 0) { const v = S.got[p].shift(); S.home[p]--; ev(S, { m: `@${p} 도착한 말을 잃었습니다`, fx: 'plunge', a: p }); log(S, `@${p} 님이 도착한 말 하나(${v}점)를 잃었습니다`); return; } ev(S, { m: `@${p} 떨어졌습니다!`, fx: 'plunge', a: p }); log(S, `@${p} 님 말이 떨어졌습니다`); this.fresh(S, p); },
-  tick(S) { const p = S.turn, q = S.db; if (S.d !== S.cl) { this.drop(S, p); this.go(S, q, S.cl); } else { this.drop(S, q); this.go(S, p, S.cl); } this.nx(S); },
-  nx(S) {
+  tick(S) { if (S.ph === 'arrive') { this.fresh(S, S.arriving); S.arriving = null; this.nx(S); return; } const p = S.turn, q = S.db; if (S.d !== S.cl) { this.drop(S, p); this.go(S, q, S.cl); } else { this.drop(S, q); this.go(S, p, S.cl); } this.nx(S); },
+  nx(S) { if (S.arriving != null) { S.ph = 'arrive'; S.tick = 1600; return; }
     S.d = null; S.db = null; const al = range(S.n).filter(p => this.live(S, p)), w = range(S.n).filter(p => S.home[p] >= 3);
     if (w.length || !al.length) { const sc = p => sum(S.got[p]) + (w.includes(p) ? 1000 : 0), r = range(S.n).sort((a, b) => sc(b) - sc(a)); return T.finish(S, w.length ? w : r.filter(p => sc(p) === sc(r[0])), r.map(p => [p, `${S.home[p]}개 도착, ${sum(S.got[p])}점`])); }
     S.turn = T.next(S, S.turn, x => this.live(S, x)); S.ph = 'roll';
   },
-  view: (S, p) => ({ left: S.left, pos: S.pos, home: S.home, pts: S.got.map(sum), rn: S.rn, cl: S.cl, yes: S.yes, db: S.db, pid: S.pid || {}, d: S.d == null ? null : p === S.turn || S.ph === 'show' ? S.d : -1 }),
+  view: (S, p) => ({ left: S.left, pos: S.pos, home: S.home, got: S.got, arriving: S.arriving, pts: S.got.map(sum), rn: S.rn, cl: S.cl, yes: S.yes, db: S.db, pid: S.pid || {}, d: S.d == null ? null : p === S.turn || S.ph === 'show' ? S.d : -1 }),
   bot(S, p) { if (S.ph === 'roll') return { t: 'roll' }; if (S.ph === 'say') return { t: 'say', v: S.d && Math.random() < .85 ? S.d : S.d ? T.pick([3, 4]) : T.pick([1, 2, 2, 3, 3, 4]) }; return { t: Math.random() < [0, .1, .14, .2, .28][S.cl] + (S.pos[S.turn] + S.cl > BR ? .15 : 0) ? 'no' : 'ok' }; },
   delay: S => S.ph === 'doubt' ? 900 + R(1300) : 0,
-  hint: V => V.ph === 'show' ? '주사위를 공개합니다' : V.ph === 'doubt' ? my(V) ? `${N(V.turn)} 님의 선언을 수락하거나 의심하세요` : `${N(V.can[0] ?? V.turn)} 님이 판단 중` : !my(V) ? `${N(V.turn)} 님 차례` : V.ph === 'roll' ? '주사위를 굴리세요. 결과는 나만 봅니다' : V.d ? '선언할 숫자를 선택하세요' : 'X · 1~4 중 하나를 선언하세요',
+  hint: V => V.ph === 'arrive' ? `${N(V.arriving)} 님의 말이 도착했습니다` : V.ph === 'show' ? '주사위를 공개합니다' : V.ph === 'doubt' ? my(V) ? `${N(V.turn)} 님의 선언을 수락하거나 의심하세요` : `${N(V.can[0] ?? V.turn)} 님이 판단 중` : !my(V) ? `${N(V.turn)} 님 차례` : V.ph === 'roll' ? '주사위를 굴리세요. 결과는 나만 봅니다' : V.d ? '선언할 숫자를 선택하세요' : 'X · 1~4 중 하나를 선언하세요',
   render(V) {
     const m = my(V), X = i => i <= 4 ? T.face(i) : '<span class="xx">X</span>', open = V.d != null && V.d >= 0;
     return seats(V, p => `<span class="cn">도착 <b>${V.home[p]}</b> / 3${V.pts[p] ? ` (${V.pts[p]}점)` : ''}</span><span class="cn">남은 말 ${V.left[p]}</span>`)
-      + `<div class="brg"><div class="cliff l"></div><div class="pl">${range(BR + 2).map(i => `<span class="pk ${i === 0 ? 'st' : i > BR ? 'en' : ''}">${i === 0 ? '<em>출발</em>' : i > BR ? '<em>도착</em>' : `<em>${i}</em>`}<span class="ps">${V.pos.map((x, p) => x === i ? `<i class="trv" style="--pc:var(--p${p})" data-k="w${p}-${V.pid[p] || 0}">${T.art.pawn()}</i>` : '').join('')}</span></span>`).join('')}</div><div class="cliff r"></div></div>`
+      + `<div class="brg"><div class="cliff l"></div><div class="pl">${range(BR + 2).map(i => `<span class="pk ${i === 0 ? 'st' : i > BR ? 'en' : ''}">${i === 0 ? '<em>출발</em>' : i > BR ? '<em>도착</em>' : `<em>${i}</em>`}<span class="ps">${V.pos.map((x, p) => x === i ? `<i class="trv" style="--pc:var(--p${p})" data-k="w${p}-${V.pid[p] || 0}">${T.art.pawn()}</i>` : '').join('')}</span>${i > BR ? `<span class="home-pawns" data-z="ciao-home">${V.got.map((scores,p) => scores.filter(v => V.arriving !== p || v !== scores[scores.length - 1]).map(v => `<i class="trv home-pawn" style="--pc:var(--p${p})" title="${N(p)} · ${v}점" data-k="h${p}-${v}" data-from="ciao-home">${T.art.pawn()}</i>`).join('')).join('')}</span>` : ''}</span>`).join('')}</div><div class="cliff r"></div></div>`
       + `<div class="mid row"><div class="cup ${open ? 'open' : ''}">${V.d != null ? open ? T.cube(V.d || 5, 'cc', V.rn, { col: '#fff3d6', face: X }) : `<span class="tube" data-k="tb">${T.art.cup()}</span>` : `<span class="tube" data-k="tb">${T.art.cup()}</span>`}</div>${V.ph === 'doubt' || V.ph === 'show' ? `<p class="claim">${N(V.turn)}: "<b>${V.cl}</b> 나왔습니다"</p>` : ''}</div>`
       + `<div class="acts">${m ? V.ph === 'roll' ? btn('주사위 굴리기', A({ t: 'roll' }), 'good') : V.ph === 'say' ? [1, 2, 3, 4].map(v => btn(`"${v}"`, A({ t: 'say', v }), v === V.d ? 'good' : '')).join('') : btn('수락', A({ t: 'ok' }), 'good') + btn('의심', A({ t: 'no' }), 'bad') : ''}</div>`;
   }
@@ -1711,7 +1718,7 @@ let motionSetting=store('bt-motion')||'system';
 const still={get matches(){return motionSetting==='off'||(motionSetting==='system'&&motionPref.matches)}};
 const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', code5 = () => T.range(5).map(() => T.pick(ABC)).join('');
 const BOTS = Array.from({length:9}, (_,i) => '봇 ' + (i+1));
-const SAY = ['준비됐습니다', '잠시만요', '확인했습니다', '감사합니다', '수고하셨습니다'];
+const SAY = { default: ['오, 자신감은 만점!', '이번엔 봐준다 😏', '역전 준비 완료', '그 수가 최선이야?', '운도 실력이래 😎'], vegas: ['돈 냄새 나는데?', '그 주사위가 최선?', '내 카지노야 💸', '정산이 기다려진다', '동점 가자 😏'], ciao: ['의심? 해봐 😏', '말이 떨고 있어 👀', '다리 조심해!', '거짓말 냄새 난다', '도착은 내가 먼저'], halli: ['종은 내가 먼저!', '딸기 세지 마 😏', '손이 너무 느린데?', '5개 보인다 👀', '땡! 낚였지?'] };
 let name = store('bt-name') || '', page = 'home', gid = null, F = null, host = null, cli = null, stat = '', mute = store('bt-mute') === '1', seen = 0, saySeen = 0, uiKey = '', ui = {}, first = true, busy = '', wasMe = false, turnNo = 0;
 
 // ---------- 소리 ----------
@@ -1812,6 +1819,7 @@ const feedback = (() => {
     const clone=e.cloneNode(true);
     clone.removeAttribute('id');clone.removeAttribute('data-k');clone.setAttribute('inert','');
     for(const c of ['--pc','--c','--dc','--f'])clone.style.setProperty(c,getComputedStyle(e).getPropertyValue(c));
+    if(e.matches('.nt'))clone.style.backgroundImage=getComputedStyle(e).backgroundImage;
     return clone;
   }
   function press(e){
@@ -1887,7 +1895,7 @@ const feedback = (() => {
   function snapshot(){
     const old={};
     if(!F?.V||still.matches)return old;
-    root.querySelectorAll('.trv,.pn.rn,.oxr .card,.g-halli .hp .st .card:last-child,.g-gem .gb .card.sel').forEach(e=>{
+    root.querySelectorAll('.trv,.pn.rn,.oxr .card,.g-halli .hp .st .card:last-child,.g-gem .gb .card.sel,.g-vegas .nt').forEach(e=>{
       if(e.dataset.k)old[e.dataset.k]={r:box(e),el:copy(e)};
     });return old;
   }
@@ -1896,6 +1904,8 @@ const feedback = (() => {
     const key=ev.fx;
     const loss=['nope','herd','plunge','slide','out','jail','boom'].includes(key);
     if(key&&actor)pulse(r,loss?red:teal);
+    const actorLabels={steal:'카드 획득',rip:'카드 제거',herd:'벌점 획득',slide:'등반 실패',out:'탈락',jail:'수감',boom:'폭발',dodge:'공격 회피',revolt:'혁명 성공',noble:'귀족 방문'};
+    if(actorLabels[key]&&actor)tag(r,actorLabels[key],loss?red:teal);
     if(key==='judge'){
       const game=F.g;
       setTimeout(()=>{
@@ -1909,6 +1919,19 @@ const feedback = (() => {
     }
     if(key==='unlock')pulse(s,teal);
     if(key==='heal')tag(r,'체력 +1',teal);
+    if(key==='cash'&&ev.bills){
+      ev.bills.forEach((bill,i)=>{
+        const note=old['n'+bill.i],winner=seat(bill.p),dest=box(winner);
+        if(note&&dest){arc(note.r,dest,note.el,i*140,.46);pulse(dest,teal,i*140+330);tag(dest,'+'+bill.v+'만',teal);}
+      });
+    }
+    if(key==='summit'&&F.g==='ciao'){
+      const end=target('.g-ciao .pk.en'),pawn=end?.querySelector('.ps .trv');
+      tag(box(end),T.N(ev.a)+' 말 도착',teal);
+      if(pawn&&!still.matches)pawn.animate([{transform:'none',opacity:1},{transform:'translateY(-16px) scale(.8)',opacity:1},{transform:'translateY(-26px) scale(.25)',opacity:0}],{delay:460,duration:650,fill:'forwards',easing:ease});
+    }
+    if(key==='plunge'&&F.g==='ciao')tag(r,T.N(ev.a)+' 말 추락',red);
+    if(key==='judge'&&F.g==='ciao')tag(box(ev.lie?other:actor),ev.lie?'거짓 적중 · 선언자 추락':'의심 실패 · 내 말 추락',red);
     if(key==='ring'&&ev.a!==F.V.me)waves(box(target('.bell')));
     if(key==='shot'||key==='duel'){
       pulse(s,red,120);
@@ -1993,7 +2016,7 @@ const splash = () => { if (fb || !fq.length) return; fb = true; let v = fq.shift
     v = {m: v.m || labels[v.fx]};
   }
   if (!v.m && !v.fx) { fb=false; return splash(); }
-  if (v.fx) { const t = still.matches ? 0 : Fx.play(v, { fx, snd, at: z => { const e = root.querySelector(`[data-z="${z}"]`); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, Math.max(40, Math.min(innerHeight - 40, r.top + r.height / 2))]; } }); if (t) { setTimeout(() => { fb = false; splash(); }, fq.length > 2 ? t * .6 : t); return; } if (!v.m) { fb = false; return splash(); } } const e = document.createElement('div'); e.className = 'splash ' + (v.k || 'info'); e.innerHTML = `<b>${T.txt(String(v.m).replace(/!$/, ''))}</b>`; fx.append(e); setTimeout(() => { e.remove(); fb = false; splash(); }, fq.length > 1 ? 480 : 950); };
+  if (v.fx && v.fx !== 'cash' && !(F.g === 'ciao' && ['summit', 'plunge'].includes(v.fx))) { const t = still.matches ? 0 : Fx.play(v, { fx, snd, at: z => { const e = root.querySelector(`[data-z="${z}"]`); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, Math.max(40, Math.min(innerHeight - 40, r.top + r.height / 2))]; } }); if (t) { setTimeout(() => { fb = false; splash(); }, fq.length > 2 ? t * .6 : t); return; } if (!v.m) { fb = false; return splash(); } } const e = document.createElement('div'); e.className = 'splash ' + (v.k || 'info'); e.innerHTML = `<b>${T.txt(String(v.m).replace(/!$/, ''))}</b>`; fx.append(e); setTimeout(() => { e.remove(); fb = false; splash(); }, fq.length > 1 ? 480 : 950); };
 const toast = m => { const e = $('#toast'); e.textContent = m; e.classList.add('up'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('up'), 2400); };
 const effects = (prior={}) => {
   const V = F.V; if (V) { const n = V.ev.filter(e => e.i > seen); if (!first) n.forEach(e => { feedback.result(e,prior);  if (e.s && e.s !== 'win') snd(e.s); if (e.fx!=='judge' && (e.fx || (e.m && e.s !== 'win'))) { fq.push(e); splash(); } if (!still.matches && (e.s === 'bell' || e.fx === 'ring')) $('.bell')?.animate([{ rotate: '0deg' }, { rotate: '-9deg', scale: '1.12 .9' }, { rotate: '7deg' }, { rotate: '-4deg' }, { rotate: '0deg' }], { duration: 480 }); }); if (!first && V.can.includes(V.me) && !wasMe && !V.over && F.g !== 'halli') { snd('coin'); if(!still.matches) $('.hint')?.animate([{ scale: '1' }, { scale: '1.025' }, { scale: '1' }], { duration: 480 }); } wasMe = V.can.includes(V.me); if (V.ev.length) seen = V.ev[V.ev.length - 1].i; }
@@ -2029,7 +2052,7 @@ const table = () => {
   const body = g.render(V, ui, F), m = V.can.includes(V.me);
   return `<div class="table g-${g.id} n${V.n}" style="--f:${g.felt}"><header class="bar"><b>${g.name}</b>${F.code ? `<button class="cdb" id="${local() ? 'cp' : 'cpl'}" title="초대 링크 복사">초대 ${esc(F.code)}</button>` : '<span class="cdb">연습</span>'}<span class="sp"></span><button class="b" id="rl">규칙</button><button class="b" id="motion" aria-pressed="${!still.matches}" title="동작 효과 전환">동작 ${still.matches?"끔":"켬"}</button><button class="b" id="mt" aria-pressed="${mute}">${mute ? '소리 켜기' : '소리 끄기'}</button><button class="b" id="leave">나가기</button></header>
   <div class="felt"><p class="hint ${m ? 'me' : ''}" role="status">${V.over ? '게임이 끝났습니다' : g.hint(V, ui)}</p><div class="brd">${body}</div></div>
-  <footer class="ft"><div class="log" aria-live="polite">${V.log.slice(-3).map(l => `<p>${T.txt(l)}</p>`).join('')}</div><div class="say">${SAY.map(s => `<button data-say="${s}">${s}</button>`).join('')}${host ? F.seats.map((s, i) => !s.on && !s.b ? `<button class="tb" data-tobot="${i}">${esc(s.nm)} 봇으로 바꾸기</button>` : '').join('') : ''}</div></footer></div>${V.over && !ui.look ? over(V) : ''}`;
+  <footer class="ft"><div class="log" aria-live="polite">${V.log.slice(-3).map(l => `<p>${T.txt(l)}</p>`).join('')}</div><div class="say">${(SAY[F.g] || SAY.default).map(s => `<button data-say="${s}">${s}</button>`).join('')}${host ? F.seats.map((s, i) => !s.on && !s.b ? `<button class="tb" data-tobot="${i}">${esc(s.nm)} 봇으로 바꾸기</button>` : '').join('') : ''}</div></footer></div>${V.over && !ui.look ? over(V) : ''}`;
 };
 const draw = (anim = false) => { document.body.className = 'pg-' + page + (page === 'room' && F && F.V ? ' play' : ''); if (page === 'home') paint(home()); else if (page === 'invite') paint(invite()); else if (page === 'game') paint(game()); else if (!F) paint(`<div class="gp"><h1>방에 들어가는 중</h1><p class="one">${esc(stat || '코드를 확인하고 있습니다')}</p><button class="b" id="leave">← 돌아가기</button></div>`); else paint(F.V ? table() : lobby(), anim && !!F.V); };
 const show = f => { if (f.no) { toast(f.no); quit(); return; } if (f.er) toast(f.er); const turnBefore=F?.V?.turn, prior=feedback.snapshot(); const ng = !F || F.gn !== f.gn || !!F.V !== !!f.V; F = f; if (ng) { seen = 0; first = true; uiKey = ''; fq = []; } const w = page; page = 'room'; draw(w === 'room'); if (ng) scrollTo(0, 0); if(ng||!F.V)feedback.clear();else feedback.changed(turnBefore); effects(prior); first = false; };
